@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Tasks — Security Incident Case Manager{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Response tasks ({{ tasks|length }})</h2>
+  <form method="get" action="{{ url_for('task_list') }}" class="row">
+    <select name="status">
+      <option value="">any status</option>
+      {% for st in statuses %}<option value="{{ st }}" {{ 'selected' if status == st }}>{{ st }}</option>{% endfor %}
+    </select>
+    <button type="submit">Filter</button>
+    <a class="btn" href="{{ url_for('task_list') }}">Reset</a>
+  </form>
+  {% if tasks %}
+  <table><tr><th>Case</th><th>Task</th><th>Assignee</th><th>Priority</th><th>Status</th><th>Due</th><th></th></tr>
+  {% for t in tasks %}
+  <tr>
+    <td><a href="{{ url_for('case_detail', case_id=t.case_id) }}">{{ t.case_code }}</a></td>
+    <td>{{ t.title }}</td><td>{{ t.assignee or '—' }}</td>
+    <td><span class="badge {{ t.priority }}">{{ t.priority }}</span></td>
+    <td>{{ t.status }}</td>
+    <td>{{ t.due_date or '—' }}{% if t.status in ('pending','in_progress') and t.due_date and t.due_date < today %} <span class="badge overdue">OVERDUE</span>{% endif %}</td>
+    <td>{% if t.status not in ('done','cancelled') %}
+      <form method="post" action="{{ url_for('task_status', task_id=t.id) }}">
+        <input type="hidden" name="status" value="done">
+        <button type="submit">Done</button></form>{% endif %}</td>
+  </tr>
+  {% endfor %}</table>
+  {% else %}<p class="sub">No tasks match.</p>{% endif %}
+</div>
+{% endblock %}

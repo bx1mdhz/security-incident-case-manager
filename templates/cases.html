@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Cases — Security Incident Case Manager{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Search / filter</h2>
+  <form method="get" action="{{ url_for('case_list') }}" class="row">
+    <input type="text" name="q" value="{{ q or '' }}" placeholder="Search title, code, owner, asset…" style="width:260px">
+    <select name="status">
+      <option value="">any status</option>
+      {% for st in statuses %}<option value="{{ st }}" {{ 'selected' if status == st }}>{{ st }}</option>{% endfor %}
+    </select>
+    <select name="severity">
+      <option value="">any severity</option>
+      {% for sev in severities %}<option value="{{ sev }}" {{ 'selected' if severity == sev }}>{{ sev }}</option>{% endfor %}
+    </select>
+    <button type="submit">Filter</button>
+    <a class="btn" href="{{ url_for('case_list') }}">Reset</a>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Cases ({{ cases|length }})</h2>
+  {% if cases %}
+  <table>
+    <tr><th>Code</th><th>Title</th><th>Severity</th><th>Status</th><th>Owner</th><th>Assets</th><th>Created</th><th>SLA</th></tr>
+    {% for c in cases %}
+    <tr>
+      <td><a href="{{ url_for('case_detail', case_id=c.id) }}">{{ c.code }}</a></td>
+      <td>{{ c.title }}</td>
+      <td><span class="badge {{ c.severity }}">{{ c.severity }}</span></td>
+      <td>{{ c.status }}</td>
+      <td>{{ c.owner or '—' }}</td>
+      <td>{{ c.assets|join(', ') or '—' }}</td>
+      <td>{{ c.created_at[:10] }}</td>
+      <td>{% if breaches[c.id] %}<span class="badge breached">BREACHED</span>{% else %}<span class="badge ok">ok</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="sub">No cases match.</p>{% endif %}
+</div>
+
+<div class="card">
+  <h2>New case</h2>
+  <form method="post" action="{{ url_for('case_create') }}">
+    <label>Title <input type="text" name="title" required placeholder="e.g. Suspicious login on mail server"></label>
+    <div class="row">
+      <label>Severity
+        <select name="severity">{% for sev in severities %}<option value="{{ sev }}" {{ 'selected' if sev == 'medium' }}>{{ sev }}</option>{% endfor %}</select></label>
+      <label>Source
+        <select name="source"><option value="">—</option>{% for s in sources %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></label>
+      <label>Owner <input type="text" name="owner" placeholder="Who is handling it?" style="width:200px"></label>
+    </div>
+    <label>Affected assets (comma-separated) <input type="text" name="assets" placeholder="mail-server-01, laptop-12"></label>
+    <label>Description <textarea name="description" style="min-height:90px" placeholder="What happened? What do we know so far?"></textarea></label>
+    <button type="submit">Create case</button>
+  </form>
+</div>
+{% endblock %}

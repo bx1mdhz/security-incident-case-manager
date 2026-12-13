@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Security Incident Case Manager{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+  <nav class="row">
+    <a class="btn" href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a class="btn" href="{{ url_for('case_list') }}">Cases</a>
+    <a class="btn" href="{{ url_for('task_list') }}">Tasks</a>
+    <a class="btn" href="{{ url_for('history') }}">History</a>
+    <a class="btn" href="{{ url_for('reports_page') }}">Reports</a>
+  </nav>
+  <h1>🚨 Security Incident Case Manager <small>v1</small></h1>
+  <p class="warning"><strong>Defensive case management for your own organisation.</strong>
+  Track incidents, evidence and response tasks for <strong>your own company</strong> only.
+  All demo data is <strong>invented (DEMO)</strong> for the fictional
+  Atlas IT Services, Agadir — no real incidents, no real personal data.
+  This tool has no attack features.</p>
+
+  {% block content %}{% endblock %}
+
+  <footer class="signature"><img src="{{ url_for('static', filename='signature.svg') }}" alt="Signature — KADIM Mohamed"><p>BY: KADIM Mohamed</p></footer>
+</main>
+</body>
+</html>

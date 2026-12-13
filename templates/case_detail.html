@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}{{ case.code }} — Security Incident Case Manager{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>{{ case.code }} — {{ case.title }}</h2>
+  <p>
+    <span class="badge {{ case.severity }}">{{ case.severity }}</span>
+    <span class="badge">{{ case.status }}</span>
+    {% if breached %}<span class="badge breached">SLA BREACHED</span>
+    {% else %}<span class="badge ok">within SLA</span>{% endif %}
+  </p>
+  <table>
+    <tr><th>Owner</th><td>{{ case.owner or '—' }}</td><th>Source</th><td>{{ case.source or '—' }}</td></tr>
+    <tr><th>Created</th><td>{{ case.created_at }}</td><th>Resolved</th><td>{{ case.resolved_at or 'not yet' }}</td></tr>
+    <tr><th>SLA deadline</th><td>{{ deadline }}</td><th>Hours remaining</th><td>{{ hours_remaining }}</td></tr>
+    <tr><th>Affected assets</th><td colspan="3">{{ assets|join(', ') or '—' }}</td></tr>
+  </table>
+  <p>{{ case.description or 'No description.' }}</p>
+  <div class="row">
+    {% for st in next_statuses %}
+    <form method="post" action="{{ url_for('case_status', case_id=case.id) }}">
+      <input type="hidden" name="status" value="{{ st }}">
+      <button type="submit">Move to {{ st }}</button>
+    </form>
+    {% endfor %}
+    <a class="btn" href="{{ url_for('case_report', case_id=case.id) }}">Download case report (.md)</a>
+  </div>
+  <form method="post" action="{{ url_for('case_owner', case_id=case.id) }}" class="row">
+    <input type="text" name="owner" value="{{ case.owner }}" placeholder="Owner" style="width:220px">
+    <button type="submit">Set owner</button>
+  </form>
+  <form method="post" action="{{ url_for('case_asset_add', case_id=case.id) }}" class="row">
+    <input type="text" name="asset" placeholder="Add affected asset" style="width:220px" required>
+    <button type="submit">Add asset</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Response tasks</h2>
+  {% if tasks %}
+  <table><tr><th>Task</th><th>Assignee</th><th>Priority</th><th>Status</th><th>Due</th><th></th></tr>
+  {% for t in tasks %}
+  <tr>
+    <td>{{ t.title }}</td><td>{{ t.assignee or '—' }}</td>
+    <td><span class="badge {{ t.priority }}">{{ t.priority }}</span></td>
+    <td>{{ t.status }}</td>
+    <td>{{ t.due_date or '—' }}{% if t.status in ('pending','in_progress') and t.due_date and t.due_date < today %} <span class="badge overdue">OVERDUE</span>{% endif %}</td>
+    <td>{% if t.status not in ('done','cancelled') %}
+      <form method="post" action="{{ url_for('task_status', task_id=t.id) }}">
+        <input type="hidden" name="status" value="done">
+        <button type="submit">Done</button></form>{% endif %}</td>
+  </tr>
+  {% endfor %}</table>
+  {% else %}<p class="sub">No tasks yet.</p>{% endif %}
+  <form method="post" action="{{ url_for('case_task_add', case_id=case.id) }}">
+    <div class="row">
+      <input type="text" name="title" placeholder="New task" style="width:280px" required>
+      <input type="text" name="assignee" placeholder="Assignee" style="width:170px">
+      <input type="date" name="due_date">
+      <select name="priority">{% for p in priorities %}<option value="{{ p }}" {{ 'selected' if p == 'medium' }}>{{ p }}</option>{% endfor %}</select>
+      <button type="submit">Add task</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Evidence &amp; chain of custody</h2>
+  {% if evidence %}
+  <table><tr><th>Name</th><th>Type</th><th>SHA-256</th><th>Collected by</th><th>Kept at</th><th>Custody</th></tr>
+  {% for e in evidence %}
+  <tr>
+    <td>{{ e.name }}</td><td>{{ e.evidence_type }}</td>
+    <td class="mono">{{ e.sha256 or 'MISSING' }}</td>
+    <td>{{ e.collected_by or '—' }}<br><span class="sub">{{ e.collected_at }}</span></td>
+    <td>{{ e.location or '—' }}</td>
+    <td>{{ e.custody_notes or '—' }}
+      <form method="post" action="{{ url_for('evidence_transfer', evidence_id=e.id) }}" class="row">
+        <input type="text" name="to_person" placeholder="Transfer to…" style="width:150px" required>
+        <input type="text" name="note" placeholder="Note" style="width:150px">
+        <button type="submit">Transfer</button>
+      </form></td>
+  </tr>
+  {% endfor %}</table>
+  {% else %}<p class="sub">No evidence recorded.</p>{% endif %}
+  <form method="post" action="{{ url_for('case_evidence_add', case_id=case.id) }}">
+    <div class="row">
+      <input type="text" name="name" placeholder="Evidence name" style="width:240px" required>
+      <select name="evidence_type">{% for t in evidence_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select>
+      <input type="text" name="collected_by" placeholder="Collected by" style="width:170px">
+      <input type="text" name="location" placeholder="Kept at" style="width:170px">
+    </div>
+    <input type="text" name="sha256" placeholder="SHA-256 hash (64 hex chars, optional)">
+    <input type="text" name="custody_notes" placeholder="Chain-of-custody notes">
+    <button type="submit">Record evidence</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Timeline</h2>
+  <ul>{% for e in events %}
+    <li><span class="sub">{{ e.created_at }}</span> [{{ e.event_type }}]
+        {{ e.actor }}: {{ e.message }}</li>
+  {% endfor %}</ul>
+  <form method="post" action="{{ url_for('case_event_add', case_id=case.id) }}">
+    <div class="row">
+      <input type="text" name="message" placeholder="Add a timeline note…" style="width:380px" required>
+      <input type="text" name="actor" placeholder="Your name" style="width:170px">
+      <button type="submit">Add note</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

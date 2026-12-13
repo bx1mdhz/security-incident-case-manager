@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block content %}
+{% if stats.total_cases == 0 %}
+<div class="card">
+  <h2>No cases yet</h2>
+  <p>Load the DEMO data (8 invented incidents for Atlas IT Services,
+  Agadir) or add your first case on the Cases page.</p>
+  <form method="post" action="{{ url_for('load_demo') }}">
+    <button type="submit">Load DEMO data</button>
+  </form>
+</div>
+{% endif %}
+
+<div class="stats-grid">
+  <div class="stat"><div class="num">{{ stats.open_cases }}</div><div class="lbl">open cases</div></div>
+  <div class="stat"><div class="num">{{ stats.total_cases }}</div><div class="lbl">total cases</div></div>
+  <div class="stat"><div class="num">{{ stats.mttr_hours if stats.mttr_hours is not none else '—' }}</div><div class="lbl">MTTR (hours)</div></div>
+  <div class="stat"><div class="num {{ 'bad' if stats.sla_breaches }}">{{ stats.sla_breaches }}</div><div class="lbl">SLA breaches</div></div>
+  <div class="stat"><div class="num {{ 'bad' if stats.overdue_tasks }}">{{ stats.overdue_tasks }}</div><div class="lbl">overdue tasks</div></div>
+  <div class="stat"><div class="num">{{ stats.done_tasks }}/{{ stats.total_tasks }}</div><div class="lbl">tasks done</div></div>
+  <div class="stat"><div class="num">{{ stats.evidence_count }}</div><div class="lbl">evidence items</div></div>
+</div>
+
+<div class="card">
+  <h2>Open cases by severity</h2>
+  {% for sev in severities %}
+  <div class="bar-row">
+    <span class="bar-label">{{ sev }}</span>
+    <span class="bar-track"><span class="bar-fill {{ sev }}" style="display:block;width:{{ (stats.by_severity_open[sev] * 100 // stats.open_cases) if stats.open_cases else 0 }}%"></span></span>
+    <span class="bar-value">{{ stats.by_severity_open[sev] }}</span>
+  </div>
+  {% endfor %}
+  <h2>Cases by status</h2>
+  <p>{% for st in statuses %}<span class="tag">{{ st }}: {{ stats.by_status[st] }}</span> {% endfor %}</p>
+</div>
+
+{% if stats.breach_list %}
+<div class="card">
+  <h2>⚠️ SLA breaches</h2>
+  <table><tr><th>Code</th><th>Title</th><th>Severity</th><th>Status</th><th>Owner</th></tr>
+  {% for c in stats.breach_list %}
+  <tr><td><a href="{{ url_for('case_detail', case_id=c.id) }}">{{ c.code }}</a></td>
+      <td>{{ c.title }}</td><td><span class="badge {{ c.severity }}">{{ c.severity }}</span></td>
+      <td>{{ c.status }}</td><td>{{ c.owner or '—' }}</td></tr>
+  {% endfor %}</table>
+</div>
+{% endif %}
+
+{% if stats.at_risk %}
+<div class="card">
+  <h2>⏰ At risk (SLA deadline within 24h)</h2>
+  <ul>{% for c in stats.at_risk %}
+    <li><a href="{{ url_for('case_detail', case_id=c.id) }}">{{ c.code }}</a> — {{ c.title }} ({{ c.severity }}, {{ c.status }})</li>
+  {% endfor %}</ul>
+</div>
+{% endif %}
+
+{% if stats.overdue_task_list %}
+<div class="card">
+  <h2>📌 Overdue tasks</h2>
+  <table><tr><th>Case</th><th>Task</th><th>Assignee</th><th>Due</th></tr>
+  {% for t in stats.overdue_task_list %}
+  <tr><td><a href="{{ url_for('case_detail', case_id=t.case_id) }}">{{ t.case_code }}</a></td>
+      <td>{{ t.title }}</td><td>{{ t.assignee or '—' }}</td>
+      <td><span class="badge overdue">{{ t.due_date }}</span></td></tr>
+  {% endfor %}</table>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Recent activity</h2>
+  {% if recent %}
+  <ul>{% for e in recent %}
+    <li><span class="sub">{{ e.created_at }}</span>
+        <a href="{{ url_for('case_detail', case_id=e.case_id) }}">{{ e.case_code }}</a>
+        [{{ e.event_type }}] {{ e.actor }}: {{ e.message }}</li>
+  {% endfor %}</ul>
+  {% else %}<p class="sub">Nothing yet.</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Reports — Security Incident Case Manager{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Reports &amp; exports</h2>
+  <p class="sub">Summary right now: {{ stats.total_cases }} cases
+  ({{ stats.open_cases }} open), MTTR
+  {{ stats.mttr_hours if stats.mttr_hours is not none else 'n/a' }}
+  hours, {{ stats.sla_breaches }} SLA breaches,
+  {{ stats.overdue_tasks }} overdue tasks,
+  {{ stats.evidence_count }} evidence items
+  ({{ stats.evidence_missing_hash }} without a hash).</p>
+  <div class="row">
+    <a class="btn" href="{{ url_for('report_markdown') }}">Incident report (.md)</a>
+    <a class="btn" href="{{ url_for('report_cases_csv') }}">Cases (.csv)</a>
+    <a class="btn" href="{{ url_for('report_tasks_csv') }}">Tasks (.csv)</a>
+    <a class="btn" href="{{ url_for('report_evidence_csv') }}">Evidence (.csv)</a>
+  </div>
+  <p class="sub">A single-case Markdown report is on each case page.</p>
+</div>
+
+<div class="card">
+  <h2>SLA targets</h2>
+  <table><tr><th>Severity</th><th>Response target</th><th>Resolution target</th></tr>
+  {% for sev in severities %}
+  <tr><td><span class="badge {{ sev }}">{{ sev }}</span></td>
+      <td>{{ targets[sev].response_hours }}h</td>
+      <td>{{ targets[sev].resolution_hours }}h</td></tr>
+  {% endfor %}</table>
+  <p class="sub">A case breaches its SLA when it is still open past the
+  resolution deadline, or was resolved after it.</p>
+</div>
+{% endblock %}

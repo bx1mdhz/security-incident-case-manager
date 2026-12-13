@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}History — Security Incident Case Manager{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>History — latest timeline events</h2>
+  {% if events %}
+  <table><tr><th>When</th><th>Case</th><th>Type</th><th>Who</th><th>What</th></tr>
+  {% for e in events %}
+  <tr>
+    <td>{{ e.created_at }}</td>
+    <td><a href="{{ url_for('case_detail', case_id=e.case_id) }}">{{ e.case_code }}</a></td>
+    <td><span class="tag">{{ e.event_type }}</span></td>
+    <td>{{ e.actor or '—' }}</td>
+    <td>{{ e.message }}</td>
+  </tr>
+  {% endfor %}</table>
+  {% else %}<p class="sub">No events yet. Load the DEMO data from the Dashboard.</p>{% endif %}
+</div>
+{% endblock %}
