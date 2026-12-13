@@ -1,6 +1,5 @@
 # Security Incident Case Manager v1
 
-![Preview](docs/preview.svg)
 
 **Every incident, its timeline, its evidence and its response tasks —
 in one place, with SLA deadlines watching the clock.**
